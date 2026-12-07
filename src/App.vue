@@ -25,14 +25,40 @@ const editorWidth = ref('50%');
 const dragging = ref(false);
 const mainArea = ref<HTMLElement>();
 
+const RESIZER_WIDTH = 10;
+const KEY_STEP = 24;
+const editorPct = ref(50);
+
+function setEditorWidth(width: number): void {
+  if (!mainArea.value) return;
+  const total = mainArea.value.getBoundingClientRect().width;
+  const max = total - CONFIG.MIN_PANE_WIDTH - RESIZER_WIDTH;
+  const clamped = Math.max(CONFIG.MIN_PANE_WIDTH, Math.min(max, width));
+  editorWidth.value = `${clamped}px`;
+  editorPct.value = Math.round((clamped / total) * 100);
+  ws.requestLayoutRefresh();
+}
+
 function onPointerMove(event: PointerEvent): void {
   if (!mainArea.value) return;
-  const rect = mainArea.value.getBoundingClientRect();
-  const resizer = 10;
-  const max = rect.width - CONFIG.MIN_PANE_WIDTH - resizer;
-  const width = Math.max(CONFIG.MIN_PANE_WIDTH, Math.min(max, event.clientX - rect.left));
-  editorWidth.value = `${width}px`;
-  ws.requestLayoutRefresh();
+  setEditorWidth(event.clientX - mainArea.value.getBoundingClientRect().left);
+}
+
+// Divisor pelo teclado (padrão ARIA de separator): setas, Shift para passos maiores, Home/End, Enter restaura
+function onResizerKey(event: KeyboardEvent): void {
+  if (!mainArea.value) return;
+  const current = (mainArea.value.firstElementChild as HTMLElement).getBoundingClientRect().width;
+  const step = event.shiftKey ? KEY_STEP * 4 : KEY_STEP;
+  const total = mainArea.value.getBoundingClientRect().width;
+  switch (event.key) {
+    case 'ArrowLeft': setEditorWidth(current - step); break;
+    case 'ArrowRight': setEditorWidth(current + step); break;
+    case 'Home': setEditorWidth(0); break;
+    case 'End': setEditorWidth(total); break;
+    case 'Enter': resetWidth(); break;
+    default: return;
+  }
+  event.preventDefault();
 }
 
 function stopDrag(): void {
@@ -53,6 +79,7 @@ function startDrag(event: PointerEvent): void {
 
 function resetWidth(): void {
   editorWidth.value = '50%';
+  editorPct.value = 50;
   ws.requestLayoutRefresh();
 }
 
@@ -66,6 +93,21 @@ function onBeforeUnload(event: BeforeUnloadEvent): void {
 
 function reload(): void {
   window.location.reload();
+}
+
+// Abas do celular: setas, Home e End movem a seleção (roving tabindex)
+function onTabKey(event: KeyboardEvent): void {
+  const order = ['editor', 'preview'] as const;
+  const index = order.indexOf(view.value);
+  let next = index;
+  if (event.key === 'ArrowRight') next = (index + 1) % order.length;
+  else if (event.key === 'ArrowLeft') next = (index - 1 + order.length) % order.length;
+  else if (event.key === 'Home') next = 0;
+  else if (event.key === 'End') next = order.length - 1;
+  else return;
+  event.preventDefault();
+  view.value = order[next]!;
+  (document.querySelector(`[data-view-btn="${view.value}"]`) as HTMLElement | null)?.focus();
 }
 
 function onPhoneChange(): void {
@@ -98,7 +140,12 @@ onBeforeUnmount(() => {
         :class="{ active: dragging }"
         role="separator"
         aria-orientation="vertical"
-        aria-label="Redimensionar painéis"
+        aria-label="Redimensionar painéis (setas para mover, Enter para restaurar)"
+        tabindex="0"
+        :aria-valuenow="editorPct"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        @keydown="onResizerKey"
         @pointerdown="startDrag"
         @dblclick="resetWidth"
       ></div>
@@ -106,12 +153,12 @@ onBeforeUnmount(() => {
       <PreviewPane />
     </div>
 
-    <nav id="view-switch" class="view-switch" role="tablist" aria-label="Alternar entre código e preview">
-      <button class="view-switch-btn" :class="{ active: view === 'editor' }" role="tab" :aria-selected="view === 'editor'" data-view-btn="editor" @click="view = 'editor'"><i class="fas fa-code"></i><span>Código</span></button>
-      <button class="view-switch-btn" :class="{ active: view === 'preview' }" role="tab" :aria-selected="view === 'preview'" data-view-btn="preview" @click="view = 'preview'"><i class="fas fa-eye"></i><span>Preview</span></button>
+    <nav id="view-switch" class="view-switch" role="tablist" aria-label="Alternar entre código e preview" @keydown="onTabKey">
+      <button class="view-switch-btn" :class="{ active: view === 'editor' }" role="tab" :aria-selected="view === 'editor'" :tabindex="view === 'editor' ? 0 : -1" data-view-btn="editor" @click="view = 'editor'"><i class="fas fa-code"></i><span>Código</span></button>
+      <button class="view-switch-btn" :class="{ active: view === 'preview' }" role="tab" :aria-selected="view === 'preview'" :tabindex="view === 'preview' ? 0 : -1" data-view-btn="preview" @click="view = 'preview'"><i class="fas fa-eye"></i><span>Preview</span></button>
     </nav>
 
-    <footer class="flex items-center justify-between px-3 shrink-0 border-t" style="height: 26px; background: var(--color-base-100); border-color: var(--border-subtle); font-family: var(--pug-font-mono); font-size: 11px; color: color-mix(in oklch, var(--color-base-content) 55%, transparent);">
+    <footer class="flex items-center justify-between px-3 shrink-0 border-t" style="height: 26px; background: var(--color-base-100); border-color: var(--border-subtle); font-family: var(--pug-font-mono); font-size: 11px; color: color-mix(in oklch, var(--color-base-content) 65%, transparent);">
       <div class="flex items-center gap-4">
         <span>Ln <span id="cursor-line">{{ ws.cursor.line }}</span>, Col <span id="cursor-col">{{ ws.cursor.col }}</span></span>
         <span class="hidden sm:inline" id="active-file-label">{{ ws.activeLabel }}</span>

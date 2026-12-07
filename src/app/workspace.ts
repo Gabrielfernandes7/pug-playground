@@ -245,6 +245,13 @@ export const useWorkspace = defineStore('workspace', {
       }
       if (!pending.length) return;
 
+      // Prevenção de erro: avisa antes de sobrescrever conteúdo existente
+      const overwrites = pending.filter(({ target }) => this.sources[target].trim() !== '');
+      if (overwrites.length) {
+        const names = [...new Set(overwrites.map(({ target }) => FILE_META[target].label))].join(', ');
+        if (!confirm(`Substituir o conteúdo atual de ${names} pelo arquivo importado?`)) return;
+      }
+
       const texts = await Promise.all(pending.map(({ file }) => readFile(file)));
       pending.forEach(({ target }, i) => {
         this.sources[target] = texts[i] ?? '';

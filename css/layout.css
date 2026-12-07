@@ -7,6 +7,7 @@ body { font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; }
     transition: background .15s;
 }
 .resizer:hover, .resizer.active { background: var(--color-primary); }
+.resizer:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; background: var(--color-primary); }
 
 .editor-host { flex: 1; overflow: hidden; position: relative; }
 .editor-host.dragging::after {

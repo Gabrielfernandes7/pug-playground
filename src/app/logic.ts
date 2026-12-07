@@ -64,3 +64,24 @@ const placeholder = (icon: string, text: string): string =>
 
 export const emptyStateDoc = (): string => placeholder('✏️', 'Comece a digitar Pug para ver o resultado.');
 export const errorStateDoc = (): string => placeholder('⚠️', 'Corrija o erro acima para ver o resultado.');
+
+// Traduz o erro bruto do Pug em algo legível: onde (linha/coluna), o quê (frase curta) e o trecho de código.
+export interface ErrorSummary { where: string; what: string; detail: string }
+
+const ERROR_HINTS: Array<[RegExp, string]> = [
+  [/unexpected token/i, 'Trecho inesperado no código. Confira indentação, parênteses e aspas ao redor.'],
+  [/unexpected text/i, 'Texto fora do lugar. Em Pug, texto solto precisa de "|" no início da linha ou de um elemento antes.'],
+  [/inconsistent indentation/i, 'Indentação inconsistente. Use sempre o mesmo número de espaços (não misture tabs e espaços).'],
+  [/unterminated string|unclosed/i, 'Aspas ou parênteses sem fechamento.'],
+  [/is not defined/i, 'Variável não definida. Declare-a com "- var nome = ..." antes de usar.'],
+];
+
+export function summarizeError(message: string): ErrorSummary {
+  const lines = message.split('\n');
+  const location = lines[0]?.match(/:(\d+)(?::(\d+))?\s*$/);
+  const where = location ? `Linha ${location[1]}${location[2] ? `, coluna ${location[2]}` : ''}` : '';
+  const text = lines.filter(l => l.trim() && !/^\s*>?\s*\d+\|/.test(l)).slice(location ? 1 : 0);
+  const raw = (text[text.length - 1] ?? message).trim();
+  const hint = ERROR_HINTS.find(([pattern]) => pattern.test(raw))?.[1];
+  return { where, what: hint ?? raw, detail: message };
+}

@@ -4,7 +4,7 @@
     font-family: var(--pug-font-mono);
     border-top: 2px solid transparent;
     border-right: 1px solid var(--border-subtle);
-    color: color-mix(in oklch, var(--color-base-content) 55%, transparent);
+    color: color-mix(in oklch, var(--color-base-content) 65%, transparent);
     cursor: pointer;
     transition: all .15s;
     user-select: none;
@@ -53,7 +53,10 @@
     background: var(--surface-2);
     color: var(--color-base-content);
     font-family: var(--pug-font-mono); font-size: 12px;
-    outline: none;
+    display: flex; align-items: center;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    color: color-mix(in oklch, var(--color-base-content) 70%, transparent);
+    user-select: none;
 }
 .preview-tools { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
 
@@ -61,7 +64,7 @@
 .device-btn {
     padding: 4px 10px; border-radius: 6px;
     font-size: 11px;
-    color: color-mix(in oklch, var(--color-base-content) 55%, transparent);
+    color: color-mix(in oklch, var(--color-base-content) 65%, transparent);
     transition: all .15s;
     cursor: pointer;
     display: inline-flex; align-items: center; gap: 4px;
@@ -78,12 +81,16 @@
     background: color-mix(in oklch, var(--color-error) 12%, transparent);
     border-bottom: 1px solid color-mix(in oklch, var(--color-error) 35%, transparent);
     padding: 8px 12px; font-size: 12px;
-    color: var(--color-error);
+    color: var(--color-error-text);
     max-height: 140px; overflow-y: auto;
     font-family: var(--pug-font-mono);
     white-space: pre-wrap; word-break: break-word;
 }
 #error-banner.visible { display: block; }
+#error-banner .error-summary { font-family: system-ui, sans-serif; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+#error-banner details { margin-top: 4px; }
+#error-banner summary { cursor: pointer; font-family: system-ui, sans-serif; font-size: 11px; }
+#error-banner pre { margin: 4px 0 0; font: inherit; white-space: pre-wrap; }
 #error-banner .title {
     font-weight: 700;
     font-family: system-ui, sans-serif; font-size: 11px;
@@ -171,7 +178,7 @@
     word-break: break-word;
 }
 .console-line .console-time { color: var(--cm-line-num); flex-shrink: 0; }
-.console-line.console-error { color: var(--color-error); background: color-mix(in oklch, var(--color-error) 8%, transparent); }
+.console-line.console-error { color: var(--color-error-text); background: color-mix(in oklch, var(--color-error) 8%, transparent); }
 .console-line.console-warn { color: var(--color-warning); }
 .console-line.console-info { color: var(--color-info); }
 

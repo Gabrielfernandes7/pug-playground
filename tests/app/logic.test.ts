@@ -94,3 +94,19 @@ describe('telas de estado do preview', () => {
     expect(emptyStateDoc().startsWith('<!DOCTYPE html>')).toBe(true);
   });
 });
+
+import { summarizeError } from '../../src/app/logic';
+describe('summarizeError', () => {
+  it('extrai linha e coluna e mantém o detalhe', () => {
+    const msg = 'Pug:3:5\n  1| div\n> 3|   )oops\n\nunexpected token "end-attributes"';
+    const r = summarizeError(msg);
+    expect(r.where).toBe('Linha 3, coluna 5');
+    expect(r.what).toContain('inesperado');
+    expect(r.detail).toBe(msg);
+  });
+  it('sem localização usa a última frase', () => {
+    const r = summarizeError('foo is not defined');
+    expect(r.where).toBe('');
+    expect(r.what).toContain('Variável não definida');
+  });
+});
